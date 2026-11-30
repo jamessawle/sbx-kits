@@ -36,8 +36,8 @@ Constraints.
 }
 
 function fixture({
-  catalogue = ["kits/language/example"],
-  kits = [{ directory: "kits/language/example" }],
+  catalogue = ["kits/example"],
+  kits = [{ directory: "kits/example" }],
   versions = ["1.2.3", "1.2.3", "1.2.3"],
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), "sbx-kits-metadata-"));
@@ -83,28 +83,17 @@ test("accepts consistent kit metadata", () => {
 
 test("reports a missing kit README", () => {
   const errors = validateRepository(
-    fixture({ kits: [{ directory: "kits/language/example", readme: false }] }),
+    fixture({ kits: [{ directory: "kits/example", readme: false }] }),
   );
 
   assert(errors.some((error) => error.includes("has no sibling README.md")));
 });
 
-test("reports duplicate kit names", () => {
-  const errors = validateRepository(
-    fixture({
-      catalogue: ["kits/language/duplicate", "kits/mise/duplicate"],
-      kits: [{ directory: "kits/language/duplicate" }, { directory: "kits/mise/duplicate" }],
-    }),
-  );
-
-  assert(errors.some((error) => error.includes('duplicate kit name "duplicate"')));
-});
-
 test("reports invalid and missing catalogue paths", () => {
-  const errors = validateRepository(fixture({ catalogue: ["kits/language/missing"] }));
+  const errors = validateRepository(fixture({ catalogue: ["kits/missing"] }));
 
   assert(errors.some((error) => error.includes("does not identify a kit")));
-  assert(errors.some((error) => error.includes("catalogue is missing kits/language/example")));
+  assert(errors.some((error) => error.includes("catalogue is missing kits/example")));
 });
 
 test("reports inconsistent compatibility versions", () => {
@@ -114,13 +103,9 @@ test("reports inconsistent compatibility versions", () => {
 });
 
 test("reports duplicated catalogue entries", () => {
-  const errors = validateRepository(
-    fixture({ catalogue: ["kits/language/example", "kits/language/example"] }),
-  );
+  const errors = validateRepository(fixture({ catalogue: ["kits/example", "kits/example"] }));
 
-  assert(
-    errors.some((error) => error.includes("catalogue lists kits/language/example more than once")),
-  );
+  assert(errors.some((error) => error.includes("catalogue lists kits/example more than once")));
 });
 
 test("reports kit reference metadata and structure drift", () => {
@@ -128,7 +113,7 @@ test("reports kit reference metadata and structure drift", () => {
     fixture({
       kits: [
         {
-          directory: "kits/language/example",
+          directory: "kits/example",
           readme: "# wrong-name\n\nWrong summary.\n",
         },
       ],
@@ -146,7 +131,7 @@ test("reports descriptors that sbx would not build as v3 kits", () => {
     fixture({
       kits: [
         {
-          directory: "kits/language/example",
+          directory: "kits/example",
           spec: 'schemaVersion: "2"\nkind: mixin\n',
         },
       ],

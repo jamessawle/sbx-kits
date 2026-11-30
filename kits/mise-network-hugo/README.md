@@ -1,8 +1,8 @@
-# network-hugo
+# mise-network-hugo
 
 Permits Hugo Extended version resolution.
 
-Specification: [`network-hugo.yaml`](network-hugo.yaml)
+Specification: [`mise-network-hugo.yaml`](mise-network-hugo.yaml)
 
 ## Capabilities
 

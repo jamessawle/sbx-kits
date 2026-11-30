@@ -17,10 +17,7 @@ import { test } from "node:test";
 const repositoryRoot = resolve(import.meta.dirname, "..");
 
 function nodeStartupCommand() {
-  const spec = readFileSync(
-    resolve(repositoryRoot, "kits/language/node-npm/node-npm.yaml"),
-    "utf8",
-  );
+  const spec = readFileSync(resolve(repositoryRoot, "kits/node-npm/node-npm.yaml"), "utf8");
   const lines = spec.split("\n");
   const blockStart = lines.findIndex((line) => line.trim() === "- |") + 1;
   const blockEnd = lines.findIndex(
@@ -113,7 +110,7 @@ test("node kit startup requires the sandbox workspace location", (t) => {
 
 function codexInstallCommand(home) {
   const spec = readFileSync(
-    resolve(repositoryRoot, "kits/harness/harness-codex/harness-codex.yaml"),
+    resolve(repositoryRoot, "kits/harness-codex/harness-codex.yaml"),
     "utf8",
   );
   const lines = spec.split("\n");

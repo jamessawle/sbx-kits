@@ -6,13 +6,13 @@ repository_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 sandbox_name=${SANDBOX_NAME:-sbx-kits}
 sandbox_agent=${SANDBOX_AGENT:-codex}
 mise_kit='docker.io/sbx/mise:2026.11.15-0'
-repository_kits=("$repository_root"/kits/*/*)
+repository_kits=("$repository_root"/kits/*)
 sandbox_kits=(
 	"$mise_kit"
 	"$repository_root/.docker-sbx/kits/sbx-validator"
-	"$repository_root/kits/harness/harness-codex"
-	"$repository_root/kits/language/node-npm"
-	"$repository_root/kits/mise/network-node"
+	"$repository_root/kits/harness-codex"
+	"$repository_root/kits/node-npm"
+	"$repository_root/kits/mise-network-node"
 )
 kit_sources='["docker.io/"]'
 

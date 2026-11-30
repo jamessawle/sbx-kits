@@ -1,8 +1,8 @@
-# network-node
+# mise-network-node
 
 Permits Node.js toolchain and npm package downloads.
 
-Specification: [`network-node.yaml`](network-node.yaml)
+Specification: [`mise-network-node.yaml`](mise-network-node.yaml)
 
 ## Capabilities
 
@@ -18,7 +18,7 @@ unless another kit in the sandbox provides `mise`.
 Compose this mixin with Docker's v3 Mise kit,
 [`docker.io/sbx/mise`](https://hub.docker.com/r/sbx/mise), and a
 project that declares its Node.js version. Add
-[`node-npm`](../../language/node-npm/) when Linux `node_modules` must
+[`node-npm`](../node-npm/) when Linux `node_modules` must
 be isolated from a bind-mounted host workspace.
 
 ## Externally visible behavior

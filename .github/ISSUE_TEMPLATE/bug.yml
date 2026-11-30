@@ -29,7 +29,7 @@ body:
     attributes:
       label: Kit
       description: Provide the kit directory or source reference, if applicable.
-      placeholder: kits/language/node-npm at v2026.08.01
+      placeholder: kits/node-npm at v2026.08.01
 
   - type: textarea
     id: description

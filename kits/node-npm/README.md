@@ -15,7 +15,7 @@ Specification: [`node-npm.yaml`](node-npm.yaml)
 ## Composition
 
 Use this mixin by itself when Node.js and npm are already installed. Compose it
-with [`network-node`](../../mise/network-node/) and `docker.io/sbx/mise`
+with [`mise-network-node`](../mise-network-node/) and `docker.io/sbx/mise`
 when Mise must resolve or install Node.js. The overlapping npm registry
 allowance is intentional.
 

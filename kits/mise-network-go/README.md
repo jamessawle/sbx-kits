@@ -1,8 +1,8 @@
-# network-go
+# mise-network-go
 
 Permits Go toolchain and module downloads.
 
-Specification: [`network-go.yaml`](network-go.yaml)
+Specification: [`mise-network-go.yaml`](mise-network-go.yaml)
 
 ## Capabilities
 

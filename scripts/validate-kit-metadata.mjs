@@ -26,11 +26,7 @@ function kitDirectories(root) {
 
   return readdirSync(kitsRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .flatMap((area) =>
-      readdirSync(resolve(kitsRoot, area.name), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => `kits/${area.name}/${entry.name}`),
-    )
+    .map((entry) => `kits/${entry.name}`)
     .filter((directory) => existsSync(resolve(root, directory, descriptorFile(directory))))
     .sort();
 }
@@ -55,7 +51,7 @@ function kitMetadata(directory, spec) {
 function cataloguePaths(readme) {
   const catalogue = readme.match(/^## (?:Kits|Kit catalogue)\s*$([\s\S]*?)(?=^##\s)/m)?.[1] ?? "";
 
-  return [...catalogue.matchAll(/\]\((kits\/[^/\s)]+\/[^/\s)]+)\/?\)/g)].map((match) => match[1]);
+  return [...catalogue.matchAll(/\]\((kits\/[^/\s)]+)\/?\)/g)].map((match) => match[1]);
 }
 
 function normalizeProse(value) {
@@ -69,7 +65,6 @@ function kitReadmeSummary(readme) {
 export function validateRepository(root) {
   const errors = [];
   const directories = kitDirectories(root);
-  const names = new Map();
 
   for (const directory of directories) {
     const descriptor = descriptorFile(directory);
@@ -87,13 +82,6 @@ export function validateRepository(root) {
     }
     if (yamlScalar(spec, "schemaVersion") !== "3") {
       errors.push(`${directory}/${descriptor} must declare schemaVersion "3"`);
-    }
-
-    const previous = names.get(name);
-    if (previous) {
-      errors.push(`duplicate kit name ${JSON.stringify(name)}: ${previous} and ${directory}`);
-    } else {
-      names.set(name, directory);
     }
 
     if (!metadata.displayName) {

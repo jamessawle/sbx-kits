@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const defaultSpecPath = "kits/harness/harness-codex/harness-codex.yaml";
+export const defaultSpecPath = "kits/harness-codex/harness-codex.yaml";
 export const defaultPackageName = "@openai/codex";
 const semanticVersionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 

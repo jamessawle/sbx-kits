@@ -2,7 +2,7 @@
 
 Permits Python toolchain and locked package downloads.
 
-Specification: [`network-python-uv.yaml`](network-python-uv.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 

@@ -2,7 +2,7 @@
 
 Permits Go toolchain and module downloads.
 
-Specification: [`network-go.yaml`](network-go.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 

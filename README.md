@@ -151,9 +151,10 @@ specific toolchain. Each declares `requires: ["mise"]`, so compose it with
 ## Kit descriptor reference
 
 Each catalogue directory is a kit format v3 mixin. Its canonical definition is
-the YAML descriptor named after the directory, such as
-`kits/language/node-npm/node-npm.yaml`. Docker Sandbox names the kit after that
-directory. The [upstream authoring guide](https://docs.docker.com/ai/sandboxes/customize/author/)
+the directory's `kit.yaml`, such as `kits/language/node-npm/kit.yaml`. Docker
+Sandbox accepts any descriptor filename as long as the directory holds exactly
+one, and names the kit after the directory, so `kits/mise/network-go` is the
+kit `network-go`. The [upstream authoring guide](https://docs.docker.com/ai/sandboxes/customize/author/)
 and [v3 specification](https://github.com/docker/sandbox-kit-spec/blob/main/docs/spec/SPEC-v3.md)
 document the complete experimental format; this section explains the fields
 used in this repository and what users will observe.

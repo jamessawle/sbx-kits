@@ -2,7 +2,7 @@
 
 Keeps Linux node_modules out of bind-mounted host workspaces.
 
-Specification: [`node-npm.yaml`](node-npm.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 

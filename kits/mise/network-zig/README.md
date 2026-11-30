@@ -2,7 +2,7 @@
 
 Permits Zig toolchain downloads.
 
-Specification: [`network-zig.yaml`](network-zig.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 

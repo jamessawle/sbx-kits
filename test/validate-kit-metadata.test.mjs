@@ -11,7 +11,7 @@ function validKitReadme({ name, description = "Example kit" }) {
 
 ${description}.
 
-Specification: [\`${name}.yaml\`](${name}.yaml)
+Specification: [\`kit.yaml\`](kit.yaml)
 
 ## Capabilities
 
@@ -48,7 +48,7 @@ function fixture({
     mkdirSync(directory, { recursive: true });
     const description = kit.description ?? "Example kit";
     writeFileSync(
-      join(directory, `${name}.yaml`),
+      join(directory, "kit.yaml"),
       kit.spec ??
         `# syntax=docker/sandbox-kit:3\nschemaVersion: "3"\nkind: mixin\ndisplayName: Example kit\ndescription: ${description}\n`,
     );
@@ -137,7 +137,7 @@ test("reports kit reference metadata and structure drift", () => {
 
   assert(errors.some((error) => error.includes("heading must match kit name")));
   assert(errors.some((error) => error.includes("summary must match")));
-  assert(errors.some((error) => error.includes("must link to its example.yaml")));
+  assert(errors.some((error) => error.includes("must link to its kit.yaml")));
   assert(errors.some((error) => error.includes('missing the "Capabilities" section')));
 });
 

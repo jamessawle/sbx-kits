@@ -2,7 +2,7 @@
 
 Permits Node.js toolchain and npm package downloads.
 
-Specification: [`network-node.yaml`](network-node.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 

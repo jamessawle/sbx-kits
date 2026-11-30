@@ -2,7 +2,7 @@
 
 Permits Hugo Extended version resolution.
 
-Specification: [`network-hugo.yaml`](network-hugo.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 

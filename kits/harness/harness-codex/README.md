@@ -2,7 +2,7 @@
 
 Pins Codex independently of the version bundled with Docker Sandbox.
 
-Specification: [`harness-codex.yaml`](harness-codex.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 

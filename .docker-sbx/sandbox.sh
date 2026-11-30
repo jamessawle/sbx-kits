@@ -30,7 +30,7 @@ validate_kits() {
 			# Without one, run the same BuildKit build of the descriptor through
 			# Docker's v3 kit frontend, which strictly validates it.
 			docker buildx build --quiet --output type=cacheonly \
-				--file "$kit/$(basename "$kit").yaml" "$kit"
+				--file "$kit/kit.yaml" "$kit"
 		else
 			sbx kit validate "$kit"
 		fi

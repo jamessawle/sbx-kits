@@ -2,7 +2,7 @@
 
 Keeps Python and uv generated state out of bind-mounted workspaces.
 
-Specification: [`python-uv.yaml`](python-uv.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 

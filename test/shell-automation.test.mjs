@@ -91,7 +91,7 @@ test("sandbox validation can build every public kit with Docker's kit frontend",
   assert(
     calls.some((call) =>
       call.endsWith(
-        `--file ${repositoryRoot}/kits/mise/network-zig/network-zig.yaml ${repositoryRoot}/kits/mise/network-zig`,
+        `--file ${repositoryRoot}/kits/mise/network-zig/kit.yaml ${repositoryRoot}/kits/mise/network-zig`,
       ),
     ),
   );

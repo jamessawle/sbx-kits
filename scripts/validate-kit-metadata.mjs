@@ -35,9 +35,9 @@ function kitDirectories(root) {
     .sort();
 }
 
-// A v3 kit is named after its directory, and its descriptor shares that name.
-function descriptorFile(directory) {
-  return `${basename(directory)}.yaml`;
+// sbx names a v3 kit after its directory; every descriptor here is kit.yaml.
+function descriptorFile() {
+  return "kit.yaml";
 }
 
 function yamlScalar(spec, field) {

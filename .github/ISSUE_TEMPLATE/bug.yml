@@ -15,7 +15,6 @@ body:
       label: Area
       description: Which part of the repository is affected?
       options:
-        - Harness kit
         - Language kit
         - Mise network kit
         - Repository tooling or automation

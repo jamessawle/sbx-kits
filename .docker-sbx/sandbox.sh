@@ -10,7 +10,6 @@ repository_kits=("$repository_root"/kits/*/*)
 sandbox_kits=(
 	"$mise_kit"
 	"$repository_root/.docker-sbx/kits/sbx-validator"
-	"$repository_root/kits/harness/harness-codex"
 	"$repository_root/kits/language/node-npm"
 	"$repository_root/kits/mise/network-node"
 )

@@ -67,9 +67,8 @@ test("sandbox validation checks every public repository kit", (t) => {
 
   assert.equal(result.status, 0, result.stderr);
   const calls = readFileSync(log, "utf8").trim().split("\n");
-  assert.equal(calls.length, 8);
+  assert.equal(calls.length, 7);
   assert(calls.every((call) => call.startsWith("|kit validate ")));
-  assert(calls.some((call) => call.endsWith("kits/harness/harness-codex")));
   assert(calls.some((call) => call.endsWith("kits/language/python-uv")));
   assert(calls.some((call) => call.endsWith("kits/mise/network-zig")));
 });
@@ -84,7 +83,7 @@ test("sandbox validation can build every public kit with Docker's kit frontend",
 
   assert.equal(result.status, 0, result.stderr);
   const calls = readFileSync(log, "utf8").trim().split("\n");
-  assert.equal(calls.length, 8);
+  assert.equal(calls.length, 7);
   assert(
     calls.every((call) => call.startsWith("docker buildx build --quiet --output type=cacheonly")),
   );

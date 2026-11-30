@@ -48,8 +48,8 @@ Start with the capability you need, then add its stated dependencies:
 - Use a `network-*` kit from `kits/mise` with Docker's v3 Mise kit,
   [`docker.io/sbx/mise`](https://hub.docker.com/r/sbx/mise), when Mise must
   download that toolchain.
-- Add `harness-codex` only when you want the repository's pinned Codex version
-  instead of the version bundled with Docker Sandbox.
+- To pin the Codex version, pin the agent instead; see
+  [Pin the agent version](#pin-the-agent-version).
 
 The [kit catalogue](#kit-catalogue) links to the capabilities, required
 composition, visible behavior, security implications, and constraints of every
@@ -60,7 +60,7 @@ kit.
 A Git kit reference has two selectors:
 
 ```text
-git+https://github.com/jamessawle/sbx-kits.git#ref=vYYYY.MM.NN&dir=kits/harness/harness-codex
+git+https://github.com/jamessawle/sbx-kits.git#ref=vYYYY.MM.NN&dir=kits/language/node-npm
 ```
 
 - `ref` selects a tag, branch, or commit. Prefer a release tag or commit rather
@@ -93,7 +93,6 @@ release=vYYYY.MM.NN
 kits=git+https://github.com/jamessawle/sbx-kits.git
 sbx create --name my-project \
   --kit docker.io/sbx/mise:2026.11.15-0 \
-  --kit "$kits#ref=$release&dir=kits/harness/harness-codex" \
   --kit "$kits#ref=$release&dir=kits/language/node-npm" \
   --kit "$kits#ref=$release&dir=kits/mise/network-node" \
   codex .
@@ -112,16 +111,23 @@ sbx inspect my-project
 sbx run --name my-project
 ```
 
+### Pin the agent version
+
+On `sbx 0.54` the Codex agent is the kit `docker.io/sbx/codex`, tagged by Codex
+version. Pinning a tag pins both Codex and its base image. Pass the reference
+in place of the agent name:
+
+```sh
+sbx create --name my-project docker.io/sbx/codex:0.172.0 .
+```
+
+Or remap the `codex` name for every sandbox you create:
+
+```sh
+sbx settings set kit.shortcuts.codex docker.io/sbx/codex:0.172.0
+```
+
 ## Kit catalogue
-
-### Harness
-
-Harness kits install or override coding-agent CLIs independently of the Docker
-Sandbox release.
-
-| Kit                                  | Directory                    | Purpose                                                              |
-| ------------------------------------ | ---------------------------- | -------------------------------------------------------------------- |
-| [Codex](kits/harness/harness-codex/) | `kits/harness/harness-codex` | Pins Codex independently of the version bundled with Docker Sandbox. |
 
 ### Language
 

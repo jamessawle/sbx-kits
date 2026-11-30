@@ -1,7 +1,7 @@
 # Docker Sandbox configuration
 
 [`sandbox.sh`](sandbox.sh) composes a pinned `docker.io/sbx/mise` kit with this
-checkout's local Codex, Node.js network, and Node.js workspace-isolation kits.
+checkout's local Node.js network and Node.js workspace-isolation kits.
 It also applies an internal [`sbx-validator`](kits/sbx-validator/) kit so the
 repository can validate its public kits from inside its development sandbox.
 Using the local kits makes a rebuild exercise the same installation, network,

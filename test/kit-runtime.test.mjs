@@ -1,14 +1,5 @@
 import assert from "node:assert/strict";
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readlinkSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -106,107 +97,6 @@ test("node kit startup requires the sandbox workspace location", (t) => {
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /WORKSPACE_DIR must be set/);
-});
-
-function codexInstallCommand(home) {
-  const spec = readFileSync(resolve(repositoryRoot, "kits/harness/harness-codex/kit.yaml"), "utf8");
-  const lines = spec.split("\n");
-  const blockStart = lines.findIndex((line) => line.trim() === "- command: |") + 1;
-  const blockEnd = lines.findIndex(
-    (line, index) => index > blockStart && line.trimStart().startsWith("user:"),
-  );
-
-  assert(blockStart > 0, "codex install command block was not found");
-  assert(blockEnd > blockStart, "codex install command block has no user boundary");
-  return `${lines
-    .slice(blockStart, blockEnd)
-    .map((line) => line.slice(12))
-    .join("\n")
-    .replaceAll("/home/agent", home)}\n`;
-}
-
-function codexFixture(t, { corruptChecksum = false } = {}) {
-  const root = mkdtempSync(join(tmpdir(), "sbx-kits-codex-runtime-"));
-  t.after(() => rmSync(root, { force: true, recursive: true }));
-  const bin = join(root, "bin");
-  const downloads = join(root, "downloads");
-  const home = join(root, "home");
-  const packageRoot = join(root, "package");
-  const asset = "codex-package-x86_64-unknown-linux-musl.tar.gz";
-  const version = codexInstallCommand(home).match(/package=@openai\/codex@(\S+)/)[1];
-  for (const directory of [bin, downloads, home, join(packageRoot, "bin")]) {
-    mkdirSync(directory, { recursive: true });
-  }
-
-  writeFileSync(join(packageRoot, "bin/codex"), "#!/bin/sh\n");
-  writeFileSync(join(packageRoot, "codex-package.json"), `{"version": "${version}"}\n`);
-  const archive = spawnSync("tar", ["-czf", join(downloads, asset), "-C", packageRoot, "."]);
-  assert.equal(archive.status, 0, archive.stderr?.toString());
-  const digest = spawnSync("sha256sum", [join(downloads, asset)], { encoding: "utf8" });
-  assert.equal(digest.status, 0, digest.stderr);
-  const checksum = corruptChecksum ? "0".repeat(64) : digest.stdout.split(" ")[0];
-  writeFileSync(join(downloads, "codex-package_SHA256SUMS"), `${checksum}  ${asset}\n`);
-
-  const commands = {
-    // Serve each release asset from the fixture by its URL basename.
-    curl: `url='' output=''
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --output) output=$2; shift ;;
-    https://*) url=$1 ;;
-  esac
-  shift
-done
-printf 'curl %s\n' "$url" >>"$COMMAND_LOG"
-cp "$DOWNLOADS/\${url##*/}" "$output"`,
-    chown: `printf 'chown %s\n' "$*" >>"$COMMAND_LOG"`,
-    uname: "printf 'x86_64\\n'",
-  };
-  for (const [name, body] of Object.entries(commands)) {
-    const path = join(bin, name);
-    writeFileSync(path, `#!/bin/sh\n${body}\n`);
-    chmodSync(path, 0o755);
-  }
-
-  return {
-    command: codexInstallCommand(home),
-    home,
-    log: join(root, "commands.log"),
-    version,
-    env: {
-      ...process.env,
-      COMMAND_LOG: join(root, "commands.log"),
-      DOWNLOADS: downloads,
-      PATH: `${bin}:/usr/bin:/bin:/sbin`,
-    },
-  };
-}
-
-test("codex install verifies the pinned release and repoints the standalone package", (t) => {
-  const { command, env, home, log, version } = codexFixture(t);
-  const result = spawnSync("/bin/bash", ["-c", command], { encoding: "utf8", env });
-
-  assert.equal(result.status, 0, result.stderr);
-  const release = `${home}/.codex/packages/standalone/releases/${version}-x86_64-unknown-linux-musl`;
-  assert.equal(readlinkSync(`${home}/.codex/packages/standalone/current`), release);
-  assert.equal(
-    readlinkSync(`${home}/.local/bin/codex`),
-    `${home}/.codex/packages/standalone/current/bin/codex`,
-  );
-  assert.equal(readlinkSync(`${release}/codex`), "bin/codex");
-  assert(
-    readFileSync(log, "utf8").includes(
-      `curl https://github.com/openai/codex/releases/download/rust-v${version}/codex-package-x86_64-unknown-linux-musl.tar.gz`,
-    ),
-  );
-});
-
-test("codex install rejects a release whose checksum does not match", (t) => {
-  const { command, env, home } = codexFixture(t, { corruptChecksum: true });
-  const result = spawnSync("/bin/bash", ["-c", command], { encoding: "utf8", env });
-
-  assert.notEqual(result.status, 0);
-  assert(!existsSync(`${home}/.codex/packages/standalone/current`));
 });
 
 function nodeInstallCommand() {

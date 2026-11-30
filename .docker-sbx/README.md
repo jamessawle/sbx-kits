@@ -1,6 +1,6 @@
 # Docker Sandbox configuration
 
-[`sandbox.sh`](sandbox.sh) composes the pinned community Mise kit with this
+[`sandbox.sh`](sandbox.sh) composes a pinned `docker.io/sbx/mise` kit with this
 checkout's local Codex, Node.js network, and Node.js workspace-isolation kits.
 It also applies an internal [`sbx-validator`](kits/sbx-validator/) kit so the
 repository can validate its public kits from inside its development sandbox.
@@ -17,7 +17,7 @@ over the workspace's `node_modules`.
 
 The internal validator installs only the pinned `sbx` CLI. It supports local
 `sbx kit validate` commands, but cannot create nested sandboxes because the
-development sandbox does not expose KVM. Its v0.39.0 pin matches the public
+development sandbox does not expose KVM. Its v0.54.1 pin matches the public
 kits' compatibility target.
 
 | Command                     | Purpose                                        |

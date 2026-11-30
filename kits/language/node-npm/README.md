@@ -1,8 +1,8 @@
-# language-node-npm
+# node-npm
 
 Keeps Linux node_modules out of bind-mounted host workspaces.
 
-Specification: [`spec.yaml`](spec.yaml)
+Specification: [`node-npm.yaml`](node-npm.yaml)
 
 ## Capabilities
 
@@ -15,7 +15,7 @@ Specification: [`spec.yaml`](spec.yaml)
 ## Composition
 
 Use this mixin by itself when Node.js and npm are already installed. Compose it
-with [`mise-network-node`](../../mise/network-node/) and the community Mise kit
+with [`network-node`](../../mise/network-node/) and `docker.io/sbx/mise`
 when Mise must resolve or install Node.js. The overlapping npm registry
 allowance is intentional.
 

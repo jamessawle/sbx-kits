@@ -59,16 +59,15 @@ test("sandbox orchestration fails clearly when sbx is unavailable", () => {
   assert.match(result.stderr, /Docker Sandbox \(sbx\) is required/);
 });
 
-test("sandbox validation checks the community kit and every public repository kit", (t) => {
+test("sandbox validation checks every public repository kit", (t) => {
   const { env, log } = sandboxEnvironment(t);
   const result = runBash(resolve(repositoryRoot, ".docker-sbx/sandbox.sh"), ["validate"], { env });
 
   assert.equal(result.status, 0, result.stderr);
   const calls = readFileSync(log, "utf8").trim().split("\n");
-  assert.equal(calls.length, 9);
-  assert(calls[0].startsWith('["docker.io/","github.com/docker/"]|kit validate '));
-  assert(calls.slice(1).every((call) => call.startsWith("|kit validate ")));
-  assert(calls.some((call) => call.includes("sbx-kits-contrib.git#ref=v0.12.0&dir=mise")));
+  assert.equal(calls.length, 8);
+  assert(calls.every((call) => call.startsWith("|kit validate ")));
+  assert(calls.some((call) => call.endsWith("kits/harness/harness-codex")));
   assert(calls.some((call) => call.endsWith("kits/language/python-uv")));
   assert(calls.some((call) => call.endsWith("kits/mise/network-zig")));
 });
@@ -83,6 +82,12 @@ test("sandbox rebuild replaces an existing sandbox and configures the workspace"
   assert(calls.some((call) => call.endsWith("|rm --force sbx-kits")));
   assert(calls.some((call) => call.includes("|create --name sbx-kits")));
   assert(calls.some((call) => call.includes("sbx-validator")));
+  assert(
+    calls.some(
+      (call) =>
+        call.startsWith('["docker.io/"]|create ') && call.includes("--kit docker.io/sbx/mise:"),
+    ),
+  );
   assert(calls.some((call) => call.endsWith("sbx-kits mise trust")));
   assert(calls.some((call) => call.endsWith("sbx-kits mise run setup")));
 });

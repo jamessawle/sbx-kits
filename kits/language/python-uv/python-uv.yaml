@@ -1,0 +1,30 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Python and uv workspace isolation
+description: Keeps Python and uv generated state out of bind-mounted workspaces
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - pypi.org
+          - files.pythonhosted.org
+
+# v3 has no environment field on a mixin. An argument with `env:` exports its
+# value to the container, so the defaults below are the kit's environment.
+args:
+  # Source is mounted from the host, but the Linux virtual environment is
+  # sandbox state and must not replace a host platform's .venv.
+  uvProjectEnvironment:
+    default: /home/agent/.cache/python-uv/venv
+    description: Sandbox-local uv project environment
+    env: UV_PROJECT_ENVIRONMENT
+
+  # Preserve bytecode caching without creating __pycache__ directories in the
+  # mounted repository.
+  pythonPycachePrefix:
+    default: /home/agent/.cache/python-uv/pycache
+    description: Sandbox-local Python bytecode cache prefix
+    env: PYTHONPYCACHEPREFIX

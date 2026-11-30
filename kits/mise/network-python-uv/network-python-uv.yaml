@@ -1,0 +1,26 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Mise Python and uv network access
+description: Permits Python toolchain and locked package downloads
+
+# Resolved against the `provides` of docker.io/sbx/mise, which must be
+# composed alongside this kit.
+requires: ["mise"]
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          # Tool version resolution beyond the GitHub hosts supplied by
+          # docker.io/sbx/mise.
+          - mise-versions.jdx.dev
+
+          # Locked Python package metadata and artifacts.
+          - pypi.org
+          - files.pythonhosted.org
+
+          # Pyright can provision Node through nodeenv when the agent image
+          # does not already provide a compatible runtime.
+          - nodejs.org

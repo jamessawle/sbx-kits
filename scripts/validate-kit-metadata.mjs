@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const compatibilityFiles = [
@@ -7,6 +7,9 @@ const compatibilityFiles = [
   [".github/workflows/pr-check.yml", /SBX_VERSION: (\d+\.\d+\.\d+)/],
   [".github/workflows/release.yml", /SBX_VERSION: (\d+\.\d+\.\d+)/],
 ];
+
+// sbx treats a descriptor as a v3 source kit only when this is its first line.
+const kitFrontend = "# syntax=docker/sandbox-kit:3";
 
 const requiredKitReadmeSections = [
   "Capabilities",
@@ -28,17 +31,22 @@ function kitDirectories(root) {
         .filter((entry) => entry.isDirectory())
         .map((entry) => `kits/${area.name}/${entry.name}`),
     )
-    .filter((directory) => existsSync(resolve(root, directory, "spec.yaml")))
+    .filter((directory) => existsSync(resolve(root, directory, descriptorFile(directory))))
     .sort();
+}
+
+// A v3 kit is named after its directory, and its descriptor shares that name.
+function descriptorFile(directory) {
+  return `${basename(directory)}.yaml`;
 }
 
 function yamlScalar(spec, field) {
   return spec.match(new RegExp(`^${field}:\\s*["']?([^\\n"']+?)["']?\\s*$`, "m"))?.[1];
 }
 
-function kitMetadata(spec) {
+function kitMetadata(directory, spec) {
   return {
-    name: yamlScalar(spec, "name"),
+    name: basename(directory),
     displayName: yamlScalar(spec, "displayName"),
     description: yamlScalar(spec, "description"),
   };
@@ -64,17 +72,21 @@ export function validateRepository(root) {
   const names = new Map();
 
   for (const directory of directories) {
+    const descriptor = descriptorFile(directory);
     const readmePath = resolve(root, directory, "README.md");
     if (!existsSync(readmePath)) {
-      errors.push(`${directory}/spec.yaml has no sibling README.md`);
+      errors.push(`${directory}/${descriptor} has no sibling README.md`);
     }
 
-    const specPath = resolve(root, directory, "spec.yaml");
-    const metadata = kitMetadata(readFileSync(specPath, "utf8"));
+    const spec = readFileSync(resolve(root, directory, descriptor), "utf8");
+    const metadata = kitMetadata(directory, spec);
     const { name } = metadata;
-    if (!name) {
-      errors.push(`${directory}/spec.yaml has no top-level name`);
-      continue;
+
+    if (spec.split("\n", 1)[0] !== kitFrontend) {
+      errors.push(`${directory}/${descriptor} must start with ${JSON.stringify(kitFrontend)}`);
+    }
+    if (yamlScalar(spec, "schemaVersion") !== "3") {
+      errors.push(`${directory}/${descriptor} must declare schemaVersion "3"`);
     }
 
     const previous = names.get(name);
@@ -85,10 +97,10 @@ export function validateRepository(root) {
     }
 
     if (!metadata.displayName) {
-      errors.push(`${directory}/spec.yaml has no top-level displayName`);
+      errors.push(`${directory}/${descriptor} has no top-level displayName`);
     }
     if (!metadata.description) {
-      errors.push(`${directory}/spec.yaml has no top-level description`);
+      errors.push(`${directory}/${descriptor} has no top-level description`);
     }
 
     if (existsSync(readmePath)) {
@@ -100,11 +112,11 @@ export function validateRepository(root) {
 
       const summary = kitReadmeSummary(readme);
       if (!summary || normalizeProse(summary) !== normalizeProse(metadata.description ?? "")) {
-        errors.push(`${directory}/README.md summary must match its spec.yaml description`);
+        errors.push(`${directory}/README.md summary must match its ${descriptor} description`);
       }
 
-      if (!readme.includes("[`spec.yaml`](spec.yaml)")) {
-        errors.push(`${directory}/README.md must link to its spec.yaml`);
+      if (!readme.includes(`[\`${descriptor}\`](${descriptor})`)) {
+        errors.push(`${directory}/README.md must link to its ${descriptor}`);
       }
 
       for (const section of requiredKitReadmeSections) {

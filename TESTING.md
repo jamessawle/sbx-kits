@@ -19,8 +19,9 @@ pushes to `main` run that complete validation in GitHub Actions.
 | Dependency updater       | Unit and integration | Injected npm and filesystem boundaries cover current, updated, malformed, missing, duplicate, registry-failure, and write-failure behavior. A CLI test uses a local fake `npm`; it never contacts the public registry. |
 | Sandbox orchestration    | Integration          | The actual Bash entry point runs against a recording `sbx` replacement and exercises validation, attach, rebuild, absent/existing sandboxes, missing CLI, and invalid actions.                                         |
 | Git hooks                | Integration          | The actual hook entry points and Mise task scripts run with recording process boundaries, including missing dependencies, ordinary pushes, and tag validation.                                                         |
-| Node workspace isolation | Runtime smoke test   | The startup command embedded in `kits/language/node-npm/spec.yaml` runs with controlled mount commands and exercises first-run, already-mounted, and missing-workspace behavior.                                       |
-| All kit specifications   | Tool integration     | `mise run validate` invokes the pinned Docker Sandbox CLI's `sbx kit validate` for each public kit and the pinned community Mise kit.                                                                                  |
+| Node workspace isolation | Runtime smoke test   | The startup command embedded in `kits/language/node-npm/node-npm.yaml` runs with controlled mount commands and exercises first-run, already-mounted, and missing-workspace behavior.                                   |
+| Codex version override   | Runtime smoke test   | The install command embedded in `kits/harness/harness-codex/harness-codex.yaml` runs against fixture release assets and exercises checksum verification and the standalone package links.                              |
+| All kit specifications   | Tool integration     | `mise run validate` invokes the pinned Docker Sandbox CLI's `sbx kit validate` for each public kit, which builds it with Docker's v3 kit frontend.                                                                     |
 
 ## Coverage policy
 
@@ -52,8 +53,9 @@ Maintainers can exercise that end-to-end boundary before a release with:
 mise run sandbox rebuild
 ```
 
-The deterministic runtime smoke test covers the materially distinct executable
-Node isolation kit. The Python isolation and Mise network kits are declarative:
+The deterministic runtime smoke tests cover the executable Node isolation and
+Codex version override kits. The Python isolation and Mise network kits are
+declarative:
 their observable behavior is environment or network policy, so metadata and
 Docker Sandbox validation are the reliable automated checks.
 

@@ -1,0 +1,24 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Mise Go network access
+description: Permits Go toolchain and module downloads
+
+# Resolved against the `provides` of docker.io/sbx/mise, which must be
+# composed alongside this kit.
+requires: ["mise"]
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          # Version resolution and toolchain downloads.
+          - mise-versions.jdx.dev
+          - go.dev
+          - dl.google.com
+
+          # Module and checksum downloads.
+          - proxy.golang.org
+          - sum.golang.org
+          - storage.googleapis.com

@@ -1,8 +1,8 @@
-# language-python-uv
+# python-uv
 
 Keeps Python and uv generated state out of bind-mounted workspaces.
 
-Specification: [`spec.yaml`](spec.yaml)
+Specification: [`python-uv.yaml`](python-uv.yaml)
 
 ## Capabilities
 
@@ -16,8 +16,8 @@ Specification: [`spec.yaml`](spec.yaml)
 ## Composition
 
 Use this mixin by itself when Python and uv are already installed. Compose it
-with [`mise-network-python-uv`](../../mise/network-python-uv/) and the community
-Mise kit when Mise must resolve or install the toolchain, or when Pyright may
+with [`network-python-uv`](../../mise/network-python-uv/) and
+`docker.io/sbx/mise` when Mise must resolve or install the toolchain, or when Pyright may
 provision Node.js. The overlapping Python registry allowances are intentional.
 
 ## Externally visible behavior
@@ -31,6 +31,11 @@ Agent processes receive these values:
 
 uv therefore creates or reuses the virtual environment outside the mounted
 repository, and Python writes bytecode into the sandbox-local cache.
+
+Kit format v3 sets a mixin's environment through arguments, so these values are
+the defaults of the `uvProjectEnvironment` and `pythonPycachePrefix` arguments.
+Override one at creation with, for example,
+`--kit-arg python-uv.uvProjectEnvironment=/home/agent/.cache/other-venv`.
 
 ## Security implications
 

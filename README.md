@@ -10,7 +10,7 @@ Reusable [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`) kits
 for running coding agents in isolated environments. Each kit grants one focused
 capability so projects can compose only the policy they need.
 
-Tested with `sbx 0.39.0`.
+Tested with `sbx 0.54.1`.
 
 > [!IMPORTANT]
 > A kit can install software as root and expand a sandbox's network access. Pin
@@ -31,18 +31,23 @@ sbx version
 ```
 
 You also need a local project directory and credentials for the coding agent you
-intend to run. This repository currently tests `sbx 0.39.0`; other releases may
+intend to run. This repository currently tests `sbx 0.54.1`; other releases may
 interpret the experimental kit format differently.
+
+Every kit here uses kit format v3. Docker Sandbox refuses to mix v3 kits with
+v1 or v2 kits in one sandbox, and its built-in agents are v3 kits, so compose
+these kits only with other v3 kits. Releases up to `v2026.10.01` contain v2
+kits that need an older `sbx`.
 
 ### 2. Select and compose kits
 
 Start with the capability you need, then add its stated dependencies:
 
-- Use a `language-*` kit to isolate generated project state from the
+- Use a kit from `kits/language` to isolate generated project state from the
   bind-mounted host workspace. It does not install a toolchain.
-- Use a `mise-network-*` kit with the community
-  [Mise kit](https://github.com/docker/sbx-kits-contrib/tree/main/mise) when Mise
-  must download that toolchain.
+- Use a `network-*` kit from `kits/mise` with Docker's v3 Mise kit,
+  [`docker.io/sbx/mise`](https://hub.docker.com/r/sbx/mise), when Mise must
+  download that toolchain.
 - Add `harness-codex` only when you want the repository's pinned Codex version
   instead of the version bundled with Docker Sandbox.
 
@@ -55,7 +60,7 @@ kit.
 A Git kit reference has two selectors:
 
 ```text
-git+https://github.com/jamessawle/sbx-kits.git#ref=v2026.08.01&dir=kits/harness/codex
+git+https://github.com/jamessawle/sbx-kits.git#ref=vYYYY.MM.NN&dir=kits/harness/harness-codex
 ```
 
 - `ref` selects a tag, branch, or commit. Prefer a release tag or commit rather
@@ -72,28 +77,33 @@ copying an example if you want a newer snapshot.
 
 Remote Git kits are rejected unless their publishers are in Docker Sandbox's
 allowed-sources policy. The setting replaces the whole list, so retain Docker
-Hub and allow both repositories used by the example:
+Hub and allow this repository:
 
 ```sh
 sbx settings set kit.allowedSources \
-  '["docker.io/","github.com/docker/","github.com/jamessawle/"]'
+  '["docker.io/","github.com/jamessawle/"]'
 ```
 
 From the Node.js project you want to mount, create a named Codex sandbox with a
-pinned kit set and isolated `node_modules`:
+pinned kit set and isolated `node_modules`. Set `release` to the latest release
+tag:
 
 ```sh
+release=vYYYY.MM.NN
+kits=git+https://github.com/jamessawle/sbx-kits.git
 sbx create --name my-project \
-  --kit 'git+https://github.com/docker/sbx-kits-contrib.git#ref=v0.12.0&dir=mise' \
-  --kit 'git+https://github.com/jamessawle/sbx-kits.git#ref=v2026.08.01&dir=kits/harness/codex' \
-  --kit 'git+https://github.com/jamessawle/sbx-kits.git#ref=v2026.08.01&dir=kits/language/node-npm' \
-  --kit 'git+https://github.com/jamessawle/sbx-kits.git#ref=v2026.08.01&dir=kits/mise/network-node' \
+  --kit docker.io/sbx/mise:2026.11.15-0 \
+  --kit "$kits#ref=$release&dir=kits/harness/harness-codex" \
+  --kit "$kits#ref=$release&dir=kits/language/node-npm" \
+  --kit "$kits#ref=$release&dir=kits/mise/network-node" \
   codex .
 ```
 
 `--kit` can be repeated: Docker Sandbox composes the mixins with the selected
 agent. The final `.` bind-mounts the current project as its workspace. Quote Git
-references because `&` has special meaning in shells.
+references because `&` has special meaning in shells. Docker Sandbox builds each
+Git or local v3 kit with BuildKit when it creates the sandbox; published OCI
+kits such as `docker.io/sbx/mise` are pulled instead.
 
 Inspect the resulting kit set, then attach to the agent:
 
@@ -109,9 +119,9 @@ sbx run --name my-project
 Harness kits install or override coding-agent CLIs independently of the Docker
 Sandbox release.
 
-| Kit                          | Directory            | Purpose                                                              |
-| ---------------------------- | -------------------- | -------------------------------------------------------------------- |
-| [Codex](kits/harness/codex/) | `kits/harness/codex` | Pins Codex independently of the version bundled with Docker Sandbox. |
+| Kit                                  | Directory                    | Purpose                                                              |
+| ------------------------------------ | ---------------------------- | -------------------------------------------------------------------- |
+| [Codex](kits/harness/harness-codex/) | `kits/harness/harness-codex` | Pins Codex independently of the version bundled with Docker Sandbox. |
 
 ### Language
 
@@ -127,8 +137,8 @@ available.
 ### Mise network
 
 Mise network kits grant the additional hosts required to resolve and install a
-specific toolchain. Compose them with the community
-[Mise kit](https://github.com/docker/sbx-kits-contrib/tree/main/mise).
+specific toolchain. Each declares `requires: ["mise"]`, so compose it with
+[`docker.io/sbx/mise`](https://hub.docker.com/r/sbx/mise).
 
 | Kit                                                 | Directory                     | Purpose                                                       |
 | --------------------------------------------------- | ----------------------------- | ------------------------------------------------------------- |
@@ -138,88 +148,114 @@ specific toolchain. Compose them with the community
 | [Python & uv Network](kits/mise/network-python-uv/) | `kits/mise/network-python-uv` | Permits Python, uv, Pyright toolchain, and package downloads. |
 | [Zig Network](kits/mise/network-zig/)               | `kits/mise/network-zig`       | Permits Zig toolchain downloads.                              |
 
-## `spec.yaml` reference
+## Kit descriptor reference
 
-Each catalogue directory is a mixin kit whose canonical machine-readable
-definition is `spec.yaml`. The
-[upstream kit reference](https://docs.docker.com/ai/sandboxes/customize/kit-reference/)
-documents the complete experimental format; this section explains the fields
+Each catalogue directory is a kit format v3 mixin. Its canonical definition is
+the YAML descriptor named after the directory, such as
+`kits/language/node-npm/node-npm.yaml`. Docker Sandbox names the kit after that
+directory. The [upstream authoring guide](https://docs.docker.com/ai/sandboxes/customize/author/)
+and [v3 specification](https://github.com/docker/sandbox-kit-spec/blob/main/docs/spec/SPEC-v3.md)
+document the complete experimental format; this section explains the fields
 used in this repository and what users will observe.
 
 ### Identity
 
 ```yaml
-schemaVersion: "2"
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
 kind: mixin
-name: language-node-npm
 displayName: Node.js npm workspace isolation
 description: Keeps Linux node_modules out of bind-mounted host workspaces
 ```
 
-- `schemaVersion` selects the format understood by the repository's supported
-  `sbx` version.
-- `kind: mixin` means the kit extends the agent chosen by `sbx create`; it does
-  not define a complete sandbox or agent by itself.
-- `name` is the stable, lowercase identifier shown by Docker Sandbox. It must be
-  unique across this catalogue.
+- The first line selects Docker's kit build frontend. Without it, Docker Sandbox
+  tries to build the descriptor as a Dockerfile and fails.
+- `schemaVersion: "3"` selects the format understood by `sbx 0.54.1`.
+- `kind: mixin` means the kit extends the agent workload chosen by `sbx create`;
+  it does not define a complete sandbox or agent by itself.
+- A v3 descriptor has no `name` field. Directory names are therefore unique
+  across this catalogue.
 - `displayName` and `description` are human-readable metadata.
+
+### Requirements
+
+```yaml
+requires: ["mise"]
+```
+
+`requires` lists names that another kit in the same sandbox must `provide`.
+`docker.io/sbx/mise` provides `mise`, so the Mise network kits fail to compose
+without it.
 
 ### Network capabilities
 
 ```yaml
-permissions:
-  network:
-    allow:
-      - registry.npmjs.org
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      install:
+        allow:
+          - github.com
+      runtime:
+        allow:
+          - registry.npmjs.org
 ```
 
-`permissions.network.allow` adds outbound destinations to the sandbox policy.
-An entry permits access; it does not install or configure the named tool.
-These rules broaden the sandbox's security boundary and can still be
-overridden by a more restrictive organization policy. Review the exact hosts
-in the selected kit's specification.
+`runtime.allow` adds outbound destinations for the running agent. `install.allow`
+is open only while install hooks run and is closed before the agent starts. An
+entry permits access; it does not install or configure the named tool. These
+rules broaden the sandbox's security boundary and can still be overridden by a
+more restrictive organization policy. Review the exact hosts in the selected
+kit's descriptor.
 
 ### Environment variables
 
 ```yaml
-environment:
-  variables:
-    UV_PROJECT_ENVIRONMENT: /home/agent/.cache/python-uv/venv
+args:
+  uvProjectEnvironment:
+    default: /home/agent/.cache/python-uv/venv
+    env: UV_PROJECT_ENVIRONMENT
 ```
 
-`environment.variables` exposes non-secret configuration to agent processes.
-Values are visible inside the sandbox. Never store credentials here, and do not
-override `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, or their lowercase forms;
-Docker Sandbox manages those variables to enforce network policy.
+A v3 mixin has no environment field. An argument with `env` exports its value
+to agent processes, and `default` supplies the value when the user passes no
+`--kit-arg`. Values are visible inside the sandbox. Never store credentials
+here, and do not override `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, or their
+lowercase forms; Docker Sandbox manages those variables to enforce network
+policy.
 
 ### Lifecycle commands and files
 
 ```yaml
-setup:
-  install:
-    - command: npm install --global example@1.2.3
-      description: Install a pinned tool
-  files:
-    - path: /home/agent/.cache/example/.keep
-      mode: "0644"
-      content: ""
-      description: Materialize sandbox-local storage
-  startup:
-    - command: [example-daemon, --serve]
-      user: "0"
-      description: Start the service
+capabilities:
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command: curl --fail --output /tmp/example https://example.com/tool
+          user: "0"
+          description: Install a pinned tool
+      files:
+        - path: /home/agent/.cache/example/.keep
+          mode: "0644"
+          content: ""
+      startup:
+        - command: [bash, -c, 'example-daemon --root "$WORKSPACE_DIR"']
+          user: "0"
+          env: [WORKSPACE_DIR]
+          description: Start the service
 ```
 
-- `setup.install` runs once during sandbox creation. A string command is run
-  through a shell and defaults to root.
-- `setup.files` writes the declared path and content while the sandbox is
-  initialized. `mode` is an octal permission string.
-- `setup.startup` runs on every sandbox start. Its `command` must be an array,
-  executed directly rather than interpreted by a shell; use an explicit shell
-  entry (`[bash, -c, "..."]`) when shell syntax is required. Startup commands
-  must be idempotent.
-- `user` selects the numeric user. `"0"` is root. `description` explains the
-  operation shown to users and maintainers.
+- `install` runs once during sandbox creation. A string command is run through
+  a shell, and install hooks default to root.
+- `files` writes the declared path and content before the agent starts. The
+  file belongs to the agent user; `mode` is an octal permission string.
+- `startup` runs on every sandbox start. A list `command` is executed directly
+  rather than interpreted by a shell; use an explicit shell entry
+  (`[bash, -c, "..."]`) when shell syntax is required. Startup commands must be
+  idempotent.
+- `user` selects the numeric user. `"0"` is root. `env` names the variables a
+  hook may read, such as `WORKSPACE_DIR`. `description` explains the operation
+  shown to users and maintainers.
 
 Install and startup behavior is privileged. Inspect commands before trusting a
 kit. Startup hooks may still be running when `sbx create`, `sbx run`, or the
@@ -236,11 +272,18 @@ setting and add the narrow publisher prefixes you trust:
 ```sh
 sbx settings get kit.allowedSources
 sbx settings set kit.allowedSources \
-  '["docker.io/","github.com/docker/","github.com/jamessawle/"]'
+  '["docker.io/","github.com/jamessawle/"]'
 ```
 
 For a one-command override, set
-`DOCKER_SANDBOXES_KIT_ALLOWED_SOURCES` to the same JSON array. Do not use `"*"`
+`DOCKER_SANDBOXES_KIT_ALLOWED_SOURCES` to the same JSON array.
+
+### Creation reports mixed kit formats
+
+`cannot mix v3 kits with v1/v2 kits in one sandbox` means at least one `--kit`
+is still a v1 or v2 kit. Use a release of this repository newer than
+`v2026.10.01`, and replace v2 community kits with their published v3 form, for
+example `docker.io/sbx/mise`. Do not use `"*"`
 unless you intentionally trust every remote kit source.
 
 ### A changed kit has no effect
@@ -254,14 +297,14 @@ unchanged.
 ### A command races the Node.js mount
 
 Docker Sandbox does not wait for startup hooks before making the agent or
-`sbx exec` available. With `language-node-npm`, wait until
+`sbx exec` available. With `node-npm`, wait until
 `$WORKSPACE_DIR/node_modules` is a mount point before installing dependencies.
 The [kit reference](kits/language/node-npm/#operational-constraints) includes a
 ready-to-use polling command.
 
 ### Python or uv writes to an unexpected location
 
-`language-python-uv` intentionally sets `UV_PROJECT_ENVIRONMENT` and
+`python-uv` intentionally sets `UV_PROJECT_ENVIRONMENT` and
 `PYTHONPYCACHEPREFIX` to sandbox-local paths. Inspect them inside the sandbox:
 
 ```sh
@@ -274,11 +317,11 @@ kit's isolation behavior.
 
 ### Mise cannot resolve or install a toolchain
 
-A `mise-network-*` kit grants network access only. Also compose the community
-Mise kit, declare the tool version in the project, and select the matching
-network kit. If resolution still fails, compare the failing hostname with the
-kit's `caps.network.allow` list and inspect the effective policy with
-`sbx policy ls`.
+A Mise network kit grants network access only. Also compose
+`docker.io/sbx/mise`, declare the tool version in the project, and select the
+matching network kit. If resolution still fails, compare the failing hostname
+with the kit's `network-policy@1` allow list and inspect the effective policy
+with `sbx policy ls`.
 
 ### General startup or configuration failure
 

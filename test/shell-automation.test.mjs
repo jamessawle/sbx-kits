@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
@@ -70,6 +70,29 @@ test("sandbox validation checks every public repository kit", (t) => {
   assert(calls.some((call) => call.endsWith("kits/harness/harness-codex")));
   assert(calls.some((call) => call.endsWith("kits/language/python-uv")));
   assert(calls.some((call) => call.endsWith("kits/mise/network-zig")));
+});
+
+test("sandbox validation can build every public kit with Docker's kit frontend", (t) => {
+  const { env, log } = sandboxEnvironment(t);
+  const docker = join(dirname(log), "bin/docker");
+  executable(docker, '#!/bin/sh\nprintf \'docker %s\\n\' "$*" >>"$SBX_LOG"\n');
+  const result = runBash(resolve(repositoryRoot, ".docker-sbx/sandbox.sh"), ["validate"], {
+    env: { ...env, KIT_VALIDATOR: "buildx" },
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  const calls = readFileSync(log, "utf8").trim().split("\n");
+  assert.equal(calls.length, 8);
+  assert(
+    calls.every((call) => call.startsWith("docker buildx build --quiet --output type=cacheonly")),
+  );
+  assert(
+    calls.some((call) =>
+      call.endsWith(
+        `--file ${repositoryRoot}/kits/mise/network-zig/network-zig.yaml ${repositoryRoot}/kits/mise/network-zig`,
+      ),
+    ),
+  );
 });
 
 test("sandbox rebuild replaces an existing sandbox and configures the workspace", (t) => {

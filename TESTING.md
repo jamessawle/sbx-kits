@@ -11,6 +11,13 @@ mise run test
 validation, and `sbx kit validate` for every public kit. Pull requests and
 pushes to `main` run that complete validation in GitHub Actions.
 
+`sbx kit validate` needs a signed-in Docker session for v3 source kits, and
+`--offline` refuses them. CI therefore sets `KIT_VALIDATOR=buildx`, which builds
+each descriptor with `docker buildx build` through Docker's v3 kit frontend,
+the same build `sbx` runs and the step that strictly validates the descriptor.
+Run `mise run validate` with a signed-in `sbx` before a release to cover the
+checks that only `sbx` performs.
+
 ## Automated test inventory
 
 | Area                     | Level                | Evidence                                                                                                                                                                                                               |
@@ -41,7 +48,7 @@ process tests, runtime command smoke tests, ShellCheck, and `sbx kit validate`.
 
 ## Docker-backed boundary
 
-CI installs the pinned Docker Sandbox CLI and validates every kit, but it does
+CI installs the pinned Docker Sandbox CLI and builds every kit, but it does
 not create a live agent sandbox. Live creation requires an authenticated Docker
 backend, agent credentials, network access, privileged bind mounts, and external
 registries; treating those dependencies as a required test would make failures

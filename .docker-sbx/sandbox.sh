@@ -25,7 +25,15 @@ require_sbx() {
 
 validate_kits() {
 	for kit in "${repository_kits[@]}"; do
-		sbx kit validate "$kit"
+		if [[ ${KIT_VALIDATOR:-sbx} == buildx ]]; then
+			# sbx kit validate needs a signed-in daemon for v3 source kits.
+			# Without one, run the same BuildKit build of the descriptor through
+			# Docker's v3 kit frontend, which strictly validates it.
+			docker buildx build --quiet --output type=cacheonly \
+				--file "$kit/$(basename "$kit").yaml" "$kit"
+		else
+			sbx kit validate "$kit"
+		fi
 	done
 }
 

@@ -63,4 +63,8 @@ jobs:
           sbx version
 
       - name: Validate repository
+        env:
+          # sbx kit validate needs a signed-in Docker session for v3 source
+          # kits, so CI builds each descriptor with Docker's kit frontend.
+          KIT_VALIDATOR: buildx
         run: mise validate

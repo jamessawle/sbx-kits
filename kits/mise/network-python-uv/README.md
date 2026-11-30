@@ -1,8 +1,8 @@
-# mise-network-python-uv
+# network-python-uv
 
 Permits Python toolchain and locked package downloads.
 
-Specification: [`mise-network-python-uv.yaml`](mise-network-python-uv.yaml)
+Specification: [`network-python-uv.yaml`](network-python-uv.yaml)
 
 ## Capabilities
 
@@ -19,7 +19,7 @@ unless another kit in the sandbox provides `mise`.
 Compose this mixin with Docker's v3 Mise kit,
 [`docker.io/sbx/mise`](https://hub.docker.com/r/sbx/mise), and a
 project that declares its Python and uv versions. Add
-[`python-uv`](../python-uv/) to keep the virtual
+[`python-uv`](../../language/python-uv/) to keep the virtual
 environment and bytecode cache outside a bind-mounted host workspace.
 
 ## Externally visible behavior

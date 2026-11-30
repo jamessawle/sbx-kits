@@ -16,7 +16,7 @@ Specification: [`python-uv.yaml`](python-uv.yaml)
 ## Composition
 
 Use this mixin by itself when Python and uv are already installed. Compose it
-with [`mise-network-python-uv`](../mise-network-python-uv/) and
+with [`network-python-uv`](../../mise/network-python-uv/) and
 `docker.io/sbx/mise` when Mise must resolve or install the toolchain, or when Pyright may
 provision Node.js. The overlapping Python registry allowances are intentional.
 

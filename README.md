@@ -43,9 +43,9 @@ kits that need an older `sbx`.
 
 Start with the capability you need, then add its stated dependencies:
 
-- Use `node-npm` or `python-uv` to isolate generated project state from the
-  bind-mounted host workspace. Neither installs a toolchain.
-- Use a `mise-network-*` kit with Docker's v3 Mise kit,
+- Use a kit from `kits/language` to isolate generated project state from the
+  bind-mounted host workspace. It does not install a toolchain.
+- Use a `network-*` kit from `kits/mise` with Docker's v3 Mise kit,
   [`docker.io/sbx/mise`](https://hub.docker.com/r/sbx/mise), when Mise must
   download that toolchain.
 - Add `harness-codex` only when you want the repository's pinned Codex version
@@ -60,7 +60,7 @@ kit.
 A Git kit reference has two selectors:
 
 ```text
-git+https://github.com/jamessawle/sbx-kits.git#ref=vYYYY.MM.NN&dir=kits/harness-codex
+git+https://github.com/jamessawle/sbx-kits.git#ref=vYYYY.MM.NN&dir=kits/harness/harness-codex
 ```
 
 - `ref` selects a tag, branch, or commit. Prefer a release tag or commit rather
@@ -93,9 +93,9 @@ release=vYYYY.MM.NN
 kits=git+https://github.com/jamessawle/sbx-kits.git
 sbx create --name my-project \
   --kit docker.io/sbx/mise:2026.11.15-0 \
-  --kit "$kits#ref=$release&dir=kits/harness-codex" \
-  --kit "$kits#ref=$release&dir=kits/node-npm" \
-  --kit "$kits#ref=$release&dir=kits/mise-network-node" \
+  --kit "$kits#ref=$release&dir=kits/harness/harness-codex" \
+  --kit "$kits#ref=$release&dir=kits/language/node-npm" \
+  --kit "$kits#ref=$release&dir=kits/mise/network-node" \
   codex .
 ```
 
@@ -119,9 +119,9 @@ sbx run --name my-project
 Harness kits install or override coding-agent CLIs independently of the Docker
 Sandbox release.
 
-| Kit                          | Directory            | Purpose                                                              |
-| ---------------------------- | -------------------- | -------------------------------------------------------------------- |
-| [Codex](kits/harness-codex/) | `kits/harness-codex` | Pins Codex independently of the version bundled with Docker Sandbox. |
+| Kit                                  | Directory                    | Purpose                                                              |
+| ------------------------------------ | ---------------------------- | -------------------------------------------------------------------- |
+| [Codex](kits/harness/harness-codex/) | `kits/harness/harness-codex` | Pins Codex independently of the version bundled with Docker Sandbox. |
 
 ### Language
 
@@ -129,10 +129,10 @@ Language kits isolate platform-specific project state from the bind-mounted
 host workspace. They can be used independently when their toolchain is already
 available.
 
-| Kit                            | Directory        | Purpose                                                          |
-| ------------------------------ | ---------------- | ---------------------------------------------------------------- |
-| [Node & npm](kits/node-npm/)   | `kits/node-npm`  | Isolates Linux `node_modules` and permits npm package downloads. |
-| [Python & uv](kits/python-uv/) | `kits/python-uv` | Isolates Python generated state and permits package downloads.   |
+| Kit                                     | Directory                 | Purpose                                                          |
+| --------------------------------------- | ------------------------- | ---------------------------------------------------------------- |
+| [Node & npm](kits/language/node-npm/)   | `kits/language/node-npm`  | Isolates Linux `node_modules` and permits npm package downloads. |
+| [Python & uv](kits/language/python-uv/) | `kits/language/python-uv` | Isolates Python generated state and permits package downloads.   |
 
 ### Mise network
 
@@ -142,17 +142,17 @@ specific toolchain. Each declares `requires: ["mise"]`, so compose it with
 
 | Kit                                                 | Directory                     | Purpose                                                       |
 | --------------------------------------------------- | ----------------------------- | ------------------------------------------------------------- |
-| [Go Network](kits/mise-network-go/)                 | `kits/mise-network-go`        | Permits Go toolchain, module, and checksum downloads.         |
-| [Hugo Network](kits/mise-network-hugo/)             | `kits/mise-network-hugo`      | Permits Hugo Extended version resolution.                     |
-| [Node.js Network](kits/mise-network-node/)          | `kits/mise-network-node`      | Permits Node.js toolchain and npm package downloads.          |
-| [Python & uv Network](kits/mise-network-python-uv/) | `kits/mise-network-python-uv` | Permits Python, uv, Pyright toolchain, and package downloads. |
-| [Zig Network](kits/mise-network-zig/)               | `kits/mise-network-zig`       | Permits Zig toolchain downloads.                              |
+| [Go Network](kits/mise/network-go/)                 | `kits/mise/network-go`        | Permits Go toolchain, module, and checksum downloads.         |
+| [Hugo Network](kits/mise/network-hugo/)             | `kits/mise/network-hugo`      | Permits Hugo Extended version resolution.                     |
+| [Node.js Network](kits/mise/network-node/)          | `kits/mise/network-node`      | Permits Node.js toolchain and npm package downloads.          |
+| [Python & uv Network](kits/mise/network-python-uv/) | `kits/mise/network-python-uv` | Permits Python, uv, Pyright toolchain, and package downloads. |
+| [Zig Network](kits/mise/network-zig/)               | `kits/mise/network-zig`       | Permits Zig toolchain downloads.                              |
 
 ## Kit descriptor reference
 
 Each catalogue directory is a kit format v3 mixin. Its canonical definition is
 the YAML descriptor named after the directory, such as
-`kits/node-npm/node-npm.yaml`. Docker Sandbox names the kit after that
+`kits/language/node-npm/node-npm.yaml`. Docker Sandbox names the kit after that
 directory. The [upstream authoring guide](https://docs.docker.com/ai/sandboxes/customize/author/)
 and [v3 specification](https://github.com/docker/sandbox-kit-spec/blob/main/docs/spec/SPEC-v3.md)
 document the complete experimental format; this section explains the fields
@@ -299,7 +299,7 @@ unchanged.
 Docker Sandbox does not wait for startup hooks before making the agent or
 `sbx exec` available. With `node-npm`, wait until
 `$WORKSPACE_DIR/node_modules` is a mount point before installing dependencies.
-The [kit reference](kits/node-npm/#operational-constraints) includes a
+The [kit reference](kits/language/node-npm/#operational-constraints) includes a
 ready-to-use polling command.
 
 ### Python or uv writes to an unexpected location

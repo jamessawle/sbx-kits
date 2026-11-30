@@ -1,8 +1,8 @@
-# mise-network-zig
+# network-zig
 
 Permits Zig toolchain downloads.
 
-Specification: [`mise-network-zig.yaml`](mise-network-zig.yaml)
+Specification: [`network-zig.yaml`](network-zig.yaml)
 
 ## Capabilities
 

@@ -69,9 +69,9 @@ test("sandbox validation checks every public repository kit", (t) => {
   const calls = readFileSync(log, "utf8").trim().split("\n");
   assert.equal(calls.length, 8);
   assert(calls.every((call) => call.startsWith("|kit validate ")));
-  assert(calls.some((call) => call.endsWith("kits/harness-codex")));
-  assert(calls.some((call) => call.endsWith("kits/python-uv")));
-  assert(calls.some((call) => call.endsWith("kits/mise-network-zig")));
+  assert(calls.some((call) => call.endsWith("kits/harness/harness-codex")));
+  assert(calls.some((call) => call.endsWith("kits/language/python-uv")));
+  assert(calls.some((call) => call.endsWith("kits/mise/network-zig")));
 });
 
 test("sandbox validation can build every public kit with Docker's kit frontend", (t) => {
@@ -91,7 +91,7 @@ test("sandbox validation can build every public kit with Docker's kit frontend",
   assert(
     calls.some((call) =>
       call.endsWith(
-        `--file ${repositoryRoot}/kits/mise-network-zig/mise-network-zig.yaml ${repositoryRoot}/kits/mise-network-zig`,
+        `--file ${repositoryRoot}/kits/mise/network-zig/network-zig.yaml ${repositoryRoot}/kits/mise/network-zig`,
       ),
     ),
   );

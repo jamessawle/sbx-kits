@@ -133,7 +133,7 @@ test("propagates registry and write failures", () => {
 test("command-line updater uses npm output without a live registry request", () => {
   const root = temporaryDirectory("sbx-kits-updater-cli-");
   const bin = join(root, "bin");
-  const specPath = join(root, "kits/harness-codex/harness-codex.yaml");
+  const specPath = join(root, "kits/harness/harness-codex/harness-codex.yaml");
   mkdirSync(bin, { recursive: true });
   mkdirSync(dirname(specPath), { recursive: true });
   writeFileSync(specPath, spec());

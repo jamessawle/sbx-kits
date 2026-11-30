@@ -43,6 +43,8 @@ exit 0
     log,
     env: {
       ...process.env,
+      // CI selects buildx validation; these tests choose the validator themselves.
+      KIT_VALIDATOR: "sbx",
       PATH: `${bin}:/usr/bin:/bin`,
       SBX_INSPECT_RESULT: String(inspectResult),
       SBX_LOG: log,

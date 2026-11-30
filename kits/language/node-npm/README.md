@@ -1,11 +1,13 @@
-# language-node-npm
+# node-npm
 
 Keeps Linux node_modules out of bind-mounted host workspaces.
 
-Specification: [`spec.yaml`](spec.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 
+- Installs the `mount` package from the workload's apt sources when `mount` is
+  missing, as it is on Docker's v3 agent images.
 - Creates sandbox-local storage for each workspace.
 - Bind-mounts that storage over `<workspace>/node_modules` on every sandbox
   start.
@@ -15,11 +17,16 @@ Specification: [`spec.yaml`](spec.yaml)
 ## Composition
 
 Use this mixin by itself when Node.js and npm are already installed. Compose it
-with [`mise-network-node`](../../mise/network-node/) and the community Mise kit
+with [`network-node`](../../mise/network-node/) and `docker.io/sbx/mise`
 when Mise must resolve or install Node.js. The overlapping npm registry
 allowance is intentional.
 
 ## Externally visible behavior
+
+During sandbox creation, an install hook runs `apt-get install mount` as root
+unless `mount` is already on `PATH`. `deb.debian.org` and `dhi.io` on port 80
+are reachable only while install hooks run; apt verifies packages against the
+workload's signing keys.
 
 On every start, the kit derives a stable storage directory from
 `$WORKSPACE_DIR`, creates `<workspace>/node_modules`, and bind-mounts the
@@ -31,8 +38,8 @@ UID and GID `1000` after creation.
 
 ## Security implications
 
-The startup hook runs as root because creating a bind mount requires elevated
-privileges. It mounts only the computed sandbox-local directory over the
+The install and startup hooks run as root: installing a package and creating a
+bind mount both require elevated privileges. It mounts only the computed sandbox-local directory over the
 workspace's `node_modules`. The kit also permits outbound HTTPS requests to
 `registry.npmjs.org`; npm packages remain part of the consuming project's
 supply chain.

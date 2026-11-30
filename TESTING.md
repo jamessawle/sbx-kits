@@ -11,23 +11,28 @@ mise run test
 validation, and `sbx kit validate` for every public kit. Pull requests and
 pushes to `main` run that complete validation in GitHub Actions.
 
+`sbx kit validate` needs a signed-in Docker session for v3 source kits, and
+`--offline` refuses them. CI therefore sets `KIT_VALIDATOR=buildx`, which builds
+each descriptor with `docker buildx build` through Docker's v3 kit frontend,
+the same build `sbx` runs and the step that strictly validates the descriptor.
+Run `mise run validate` with a signed-in `sbx` before a release to cover the
+checks that only `sbx` performs.
+
 ## Automated test inventory
 
-| Area                     | Level                | Evidence                                                                                                                                                                                                               |
-| ------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kit metadata validator   | Unit                 | Temporary repository fixtures exercise valid metadata and structural failures.                                                                                                                                         |
-| Dependency updater       | Unit and integration | Injected npm and filesystem boundaries cover current, updated, malformed, missing, duplicate, registry-failure, and write-failure behavior. A CLI test uses a local fake `npm`; it never contacts the public registry. |
-| Sandbox orchestration    | Integration          | The actual Bash entry point runs against a recording `sbx` replacement and exercises validation, attach, rebuild, absent/existing sandboxes, missing CLI, and invalid actions.                                         |
-| Git hooks                | Integration          | The actual hook entry points and Mise task scripts run with recording process boundaries, including missing dependencies, ordinary pushes, and tag validation.                                                         |
-| Node workspace isolation | Runtime smoke test   | The startup command embedded in `kits/language/node-npm/spec.yaml` runs with controlled mount commands and exercises first-run, already-mounted, and missing-workspace behavior.                                       |
-| All kit specifications   | Tool integration     | `mise run validate` invokes the pinned Docker Sandbox CLI's `sbx kit validate` for each public kit and the pinned community Mise kit.                                                                                  |
+| Area                     | Level              | Evidence                                                                                                                                                                                                                                                                  |
+| ------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kit metadata validator   | Unit               | Temporary repository fixtures exercise valid metadata and structural failures.                                                                                                                                                                                            |
+| Sandbox orchestration    | Integration        | The actual Bash entry point runs against a recording `sbx` replacement and exercises validation, attach, rebuild, absent/existing sandboxes, missing CLI, and invalid actions.                                                                                            |
+| Git hooks                | Integration        | The actual hook entry points and Mise task scripts run with recording process boundaries, including missing dependencies, ordinary pushes, and tag validation.                                                                                                            |
+| Node workspace isolation | Runtime smoke test | The startup command embedded in `kits/language/node-npm/kit.yaml` runs with controlled mount commands and exercises first-run, already-mounted, and missing-workspace behavior. Its install command runs against a recording `apt-get`, with and without `mount` present. |
+| All kit specifications   | Tool integration   | `mise run validate` invokes the pinned Docker Sandbox CLI's `sbx kit validate` for each public kit, which builds it with Docker's v3 kit frontend.                                                                                                                        |
 
 ## Coverage policy
 
-Node's test runner instruments both production JavaScript locations:
+Node's test runner instruments the production JavaScript location:
 
 - `scripts/**/*.mjs`
-- `.github/scripts/**/*.mjs`
 
 The aggregate branch threshold is 80%. The threshold is part of `npm test`, so
 the same command enforces it locally, in required pull-request CI, on `main`,
@@ -40,7 +45,7 @@ process tests, runtime command smoke tests, ShellCheck, and `sbx kit validate`.
 
 ## Docker-backed boundary
 
-CI installs the pinned Docker Sandbox CLI and validates every kit, but it does
+CI installs the pinned Docker Sandbox CLI and builds every kit, but it does
 not create a live agent sandbox. Live creation requires an authenticated Docker
 backend, agent credentials, network access, privileged bind mounts, and external
 registries; treating those dependencies as a required test would make failures
@@ -52,8 +57,8 @@ Maintainers can exercise that end-to-end boundary before a release with:
 mise run sandbox rebuild
 ```
 
-The deterministic runtime smoke test covers the materially distinct executable
-Node isolation kit. The Python isolation and Mise network kits are declarative:
+The deterministic runtime smoke tests cover the executable Node isolation kit. The Python isolation and Mise network kits are
+declarative:
 their observable behavior is environment or network policy, so metadata and
 Docker Sandbox validation are the reliable automated checks.
 

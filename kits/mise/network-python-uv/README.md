@@ -1,8 +1,8 @@
-# mise-network-python-uv
+# network-python-uv
 
 Permits Python toolchain and locked package downloads.
 
-Specification: [`spec.yaml`](spec.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 
@@ -13,10 +13,13 @@ Specification: [`spec.yaml`](spec.yaml)
 
 ## Composition
 
-Compose this mixin with the community
-[Mise kit](https://github.com/docker/sbx-kits-contrib/tree/main/mise) and a
+The kit declares `requires: ["mise"]`, so Docker Sandbox refuses to compose it
+unless another kit in the sandbox provides `mise`.
+
+Compose this mixin with Docker's v3 Mise kit,
+[`docker.io/sbx/mise`](https://hub.docker.com/r/sbx/mise), and a
 project that declares its Python and uv versions. Add
-[`language-python-uv`](../../language/python-uv/) to keep the virtual
+[`python-uv`](../../language/python-uv/) to keep the virtual
 environment and bytecode cache outside a bind-mounted host workspace.
 
 ## Externally visible behavior
@@ -35,5 +38,5 @@ organization policy may still deny a host.
 
 This kit grants network access only. Repository-specific uv and Python
 environment behavior belongs in a language kit or the consuming project. Its
-Python registry allowances deliberately overlap with `language-python-uv`,
+Python registry allowances deliberately overlap with `python-uv`,
 allowing either kit to support dependency downloads independently.

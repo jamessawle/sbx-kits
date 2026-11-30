@@ -49,8 +49,8 @@ jobs:
 
       - name: Install Docker Sandbox CLI
         env:
-          SBX_CHECKSUM: 2ec45bc7938c20c2f406fe8cc72294ad5a954bdc047601484b89bf1a108311d4
-          SBX_VERSION: 0.39.0
+          SBX_CHECKSUM: 98ebf37efac8def632439ae54a90a8cb76bd602ec470e839779487828857aeae
+          SBX_VERSION: 0.54.1
         run: |
           archive=$(mktemp)
           extract_dir=$(mktemp -d)
@@ -63,4 +63,8 @@ jobs:
           sbx version
 
       - name: Validate repository
+        env:
+          # sbx kit validate needs a signed-in Docker session for v3 source
+          # kits, so CI builds each descriptor with Docker's kit frontend.
+          KIT_VALIDATOR: buildx
         run: mise validate

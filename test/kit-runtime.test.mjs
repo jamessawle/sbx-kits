@@ -8,7 +8,7 @@ import { test } from "node:test";
 const repositoryRoot = resolve(import.meta.dirname, "..");
 
 function nodeStartupCommand() {
-  const spec = readFileSync(resolve(repositoryRoot, "kits/language/node-npm/spec.yaml"), "utf8");
+  const spec = readFileSync(resolve(repositoryRoot, "kits/language/node-npm/kit.yaml"), "utf8");
   const lines = spec.split("\n");
   const blockStart = lines.findIndex((line) => line.trim() === "- |") + 1;
   const blockEnd = lines.findIndex(
@@ -19,7 +19,7 @@ function nodeStartupCommand() {
   assert(blockEnd > blockStart, "node startup command block has no user boundary");
   return `${lines
     .slice(blockStart, blockEnd)
-    .map((line) => line.slice(10))
+    .map((line) => line.slice(14))
     .join("\n")}\n`;
 }
 
@@ -97,4 +97,58 @@ test("node kit startup requires the sandbox workspace location", (t) => {
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /WORKSPACE_DIR must be set/);
+});
+
+function nodeInstallCommand() {
+  const spec = readFileSync(resolve(repositoryRoot, "kits/language/node-npm/kit.yaml"), "utf8");
+  const lines = spec.split("\n");
+  const blockStart = lines.findIndex((line) => line.trim() === "- command: |") + 1;
+  const blockEnd = lines.findIndex(
+    (line, index) => index > blockStart && line.trimStart().startsWith("user:"),
+  );
+
+  assert(blockStart > 0, "node install command block was not found");
+  assert(blockEnd > blockStart, "node install command block has no user boundary");
+  return `${lines
+    .slice(blockStart, blockEnd)
+    .map((line) => line.slice(12))
+    .join("\n")}\n`;
+}
+
+function aptFixture(t, { withMount }) {
+  const root = mkdtempSync(join(tmpdir(), "sbx-kits-node-install-"));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const log = join(root, "commands.log");
+  writeFileSync(log, "");
+  const commands = {
+    "apt-get": `printf 'apt-get %s %s\\n' "$DEBIAN_FRONTEND" "$*" >>"$COMMAND_LOG"`,
+  };
+  if (withMount) commands.mount = "exit 0";
+  for (const [name, body] of Object.entries(commands)) {
+    const path = join(root, name);
+    writeFileSync(path, `#!/bin/sh\n${body}\n`);
+    chmodSync(path, 0o755);
+  }
+
+  // Only the fixture directory is on PATH, so a host mount binary is invisible.
+  return { env: { COMMAND_LOG: log, PATH: root }, log };
+}
+
+test("node kit install adds mount when the workload lacks it", (t) => {
+  const { env, log } = aptFixture(t, { withMount: false });
+  const result = spawnSync("/bin/sh", ["-c", nodeInstallCommand()], { encoding: "utf8", env });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readFileSync(log, "utf8").trim().split("\n"), [
+    "apt-get noninteractive update",
+    "apt-get noninteractive install --yes --no-install-recommends mount",
+  ]);
+});
+
+test("node kit install skips apt when mount is already present", (t) => {
+  const { env, log } = aptFixture(t, { withMount: true });
+  const result = spawnSync("/bin/sh", ["-c", nodeInstallCommand()], { encoding: "utf8", env });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(log, "utf8"), "");
 });

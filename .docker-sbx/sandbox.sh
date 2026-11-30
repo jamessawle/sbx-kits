@@ -5,16 +5,15 @@ set -euo pipefail
 repository_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 sandbox_name=${SANDBOX_NAME:-sbx-kits}
 sandbox_agent=${SANDBOX_AGENT:-codex}
-community_mise_kit='git+https://github.com/docker/sbx-kits-contrib.git#ref=v0.12.0&dir=mise'
+mise_kit='docker.io/sbx/mise:2026.11.15-0'
 repository_kits=("$repository_root"/kits/*/*)
 sandbox_kits=(
-	"$community_mise_kit"
+	"$mise_kit"
 	"$repository_root/.docker-sbx/kits/sbx-validator"
-	"$repository_root/kits/harness/codex"
 	"$repository_root/kits/language/node-npm"
 	"$repository_root/kits/mise/network-node"
 )
-kit_sources='["docker.io/","github.com/docker/"]'
+kit_sources='["docker.io/"]'
 
 require_sbx() {
 	command -v sbx >/dev/null 2>&1 || {
@@ -24,11 +23,16 @@ require_sbx() {
 }
 
 validate_kits() {
-	DOCKER_SANDBOXES_KIT_ALLOWED_SOURCES=$kit_sources \
-		sbx kit validate "$community_mise_kit"
-
 	for kit in "${repository_kits[@]}"; do
-		sbx kit validate "$kit"
+		if [[ ${KIT_VALIDATOR:-sbx} == buildx ]]; then
+			# sbx kit validate needs a signed-in daemon for v3 source kits.
+			# Without one, run the same BuildKit build of the descriptor through
+			# Docker's v3 kit frontend, which strictly validates it.
+			docker buildx build --quiet --output type=cacheonly \
+				--file "$kit/kit.yaml" "$kit"
+		else
+			sbx kit validate "$kit"
+		fi
 	done
 }
 

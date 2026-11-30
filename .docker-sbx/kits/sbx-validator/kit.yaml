@@ -1,0 +1,54 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Internal Docker Sandbox kit validator
+description: Installs the sbx CLI used to validate this repository's kits
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      # Open only while the install hook runs.
+      install:
+        allow:
+          - github.com
+          - objects.githubusercontent.com
+          - release-assets.githubusercontent.com
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command: |
+            set -euo pipefail
+
+            version=0.54.1
+            case "$(uname -m)" in
+              x86_64)
+                architecture=amd64
+                checksum=98ebf37efac8def632439ae54a90a8cb76bd602ec470e839779487828857aeae
+                ;;
+              aarch64 | arm64)
+                architecture=arm64
+                checksum=9b7e4788a8ef8304a2bf5c781adb0aa5b6542c6f9d6318a53bd476e1e0998bf2
+                ;;
+              *)
+                echo "Unsupported architecture: $(uname -m)" >&2
+                exit 1
+                ;;
+            esac
+
+            archive=$(mktemp)
+            extract_dir=$(mktemp -d)
+            cleanup() {
+              rm -f "$archive"
+              rm -rf "$extract_dir"
+            }
+            trap cleanup EXIT
+
+            url="https://github.com/docker/sbx-releases/releases/download/v${version}/DockerSandboxes-linux-${architecture}.tar.gz"
+            curl --fail --location --silent --show-error "$url" --output "$archive"
+            printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --status
+            tar -xzf "$archive" -C "$extract_dir"
+            install -m 0755 "$extract_dir/docker-sbx/sbx" /usr/local/bin/sbx
+            sbx version
+          user: "0"
+          description: Install the pinned sbx CLI for local kit validation

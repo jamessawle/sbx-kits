@@ -1,8 +1,7 @@
 version: 2
 
 updates:
-  # Repository tooling only. Dependencies embedded in kits/** are managed by
-  # the custom update-kit-dependencies workflow.
+  # Repository tooling only; kits/** embeds no versioned dependencies.
   - package-ecosystem: npm
     directory: /
     schedule:

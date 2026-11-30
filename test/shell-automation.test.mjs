@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
@@ -43,6 +43,8 @@ exit 0
     log,
     env: {
       ...process.env,
+      // CI selects buildx validation; these tests choose the validator themselves.
+      KIT_VALIDATOR: "sbx",
       PATH: `${bin}:/usr/bin:/bin`,
       SBX_INSPECT_RESULT: String(inspectResult),
       SBX_LOG: log,
@@ -59,18 +61,39 @@ test("sandbox orchestration fails clearly when sbx is unavailable", () => {
   assert.match(result.stderr, /Docker Sandbox \(sbx\) is required/);
 });
 
-test("sandbox validation checks the community kit and every public repository kit", (t) => {
+test("sandbox validation checks every public repository kit", (t) => {
   const { env, log } = sandboxEnvironment(t);
   const result = runBash(resolve(repositoryRoot, ".docker-sbx/sandbox.sh"), ["validate"], { env });
 
   assert.equal(result.status, 0, result.stderr);
   const calls = readFileSync(log, "utf8").trim().split("\n");
-  assert.equal(calls.length, 9);
-  assert(calls[0].startsWith('["docker.io/","github.com/docker/"]|kit validate '));
-  assert(calls.slice(1).every((call) => call.startsWith("|kit validate ")));
-  assert(calls.some((call) => call.includes("sbx-kits-contrib.git#ref=v0.12.0&dir=mise")));
+  assert.equal(calls.length, 7);
+  assert(calls.every((call) => call.startsWith("|kit validate ")));
   assert(calls.some((call) => call.endsWith("kits/language/python-uv")));
   assert(calls.some((call) => call.endsWith("kits/mise/network-zig")));
+});
+
+test("sandbox validation can build every public kit with Docker's kit frontend", (t) => {
+  const { env, log } = sandboxEnvironment(t);
+  const docker = join(dirname(log), "bin/docker");
+  executable(docker, '#!/bin/sh\nprintf \'docker %s\\n\' "$*" >>"$SBX_LOG"\n');
+  const result = runBash(resolve(repositoryRoot, ".docker-sbx/sandbox.sh"), ["validate"], {
+    env: { ...env, KIT_VALIDATOR: "buildx" },
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  const calls = readFileSync(log, "utf8").trim().split("\n");
+  assert.equal(calls.length, 7);
+  assert(
+    calls.every((call) => call.startsWith("docker buildx build --quiet --output type=cacheonly")),
+  );
+  assert(
+    calls.some((call) =>
+      call.endsWith(
+        `--file ${repositoryRoot}/kits/mise/network-zig/kit.yaml ${repositoryRoot}/kits/mise/network-zig`,
+      ),
+    ),
+  );
 });
 
 test("sandbox rebuild replaces an existing sandbox and configures the workspace", (t) => {
@@ -83,6 +106,12 @@ test("sandbox rebuild replaces an existing sandbox and configures the workspace"
   assert(calls.some((call) => call.endsWith("|rm --force sbx-kits")));
   assert(calls.some((call) => call.includes("|create --name sbx-kits")));
   assert(calls.some((call) => call.includes("sbx-validator")));
+  assert(
+    calls.some(
+      (call) =>
+        call.startsWith('["docker.io/"]|create ') && call.includes("--kit docker.io/sbx/mise:"),
+    ),
+  );
   assert(calls.some((call) => call.endsWith("sbx-kits mise trust")));
   assert(calls.some((call) => call.endsWith("sbx-kits mise run setup")));
 });

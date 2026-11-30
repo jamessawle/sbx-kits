@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { test } from "node:test";
 
 import { validateRepository } from "../scripts/validate-kit-metadata.mjs";
@@ -11,7 +11,7 @@ function validKitReadme({ name, description = "Example kit" }) {
 
 ${description}.
 
-Specification: [\`spec.yaml\`](spec.yaml)
+Specification: [\`kit.yaml\`](kit.yaml)
 
 ## Capabilities
 
@@ -37,23 +37,25 @@ Constraints.
 
 function fixture({
   catalogue = ["kits/language/example"],
-  kits = [{ directory: "kits/language/example", name: "language-example" }],
+  kits = [{ directory: "kits/language/example" }],
   versions = ["1.2.3", "1.2.3", "1.2.3"],
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), "sbx-kits-metadata-"));
 
   for (const kit of kits) {
     const directory = join(root, kit.directory);
+    const name = basename(kit.directory);
     mkdirSync(directory, { recursive: true });
     const description = kit.description ?? "Example kit";
     writeFileSync(
-      join(directory, "spec.yaml"),
-      `schemaVersion: "2"\nkind: mixin\nname: ${kit.name}\ndisplayName: Example kit\ndescription: ${description}\n`,
+      join(directory, "kit.yaml"),
+      kit.spec ??
+        `# syntax=docker/sandbox-kit:3\nschemaVersion: "3"\nkind: mixin\ndisplayName: Example kit\ndescription: ${description}\n`,
     );
     if (kit.readme !== false) {
       writeFileSync(
         join(directory, "README.md"),
-        typeof kit.readme === "string" ? kit.readme : validKitReadme({ ...kit, description }),
+        typeof kit.readme === "string" ? kit.readme : validKitReadme({ name, description }),
       );
     }
   }
@@ -81,7 +83,7 @@ test("accepts consistent kit metadata", () => {
 
 test("reports a missing kit README", () => {
   const errors = validateRepository(
-    fixture({ kits: [{ directory: "kits/language/example", name: "example", readme: false }] }),
+    fixture({ kits: [{ directory: "kits/language/example", readme: false }] }),
   );
 
   assert(errors.some((error) => error.includes("has no sibling README.md")));
@@ -90,11 +92,8 @@ test("reports a missing kit README", () => {
 test("reports duplicate kit names", () => {
   const errors = validateRepository(
     fixture({
-      catalogue: ["kits/language/one", "kits/mise/two"],
-      kits: [
-        { directory: "kits/language/one", name: "duplicate" },
-        { directory: "kits/mise/two", name: "duplicate" },
-      ],
+      catalogue: ["kits/language/duplicate", "kits/mise/duplicate"],
+      kits: [{ directory: "kits/language/duplicate" }, { directory: "kits/mise/duplicate" }],
     }),
   );
 
@@ -130,7 +129,6 @@ test("reports kit reference metadata and structure drift", () => {
       kits: [
         {
           directory: "kits/language/example",
-          name: "language-example",
           readme: "# wrong-name\n\nWrong summary.\n",
         },
       ],
@@ -139,6 +137,24 @@ test("reports kit reference metadata and structure drift", () => {
 
   assert(errors.some((error) => error.includes("heading must match kit name")));
   assert(errors.some((error) => error.includes("summary must match")));
-  assert(errors.some((error) => error.includes("must link to its spec.yaml")));
+  assert(errors.some((error) => error.includes("must link to its kit.yaml")));
   assert(errors.some((error) => error.includes('missing the "Capabilities" section')));
+});
+
+test("reports descriptors that sbx would not build as v3 kits", () => {
+  const errors = validateRepository(
+    fixture({
+      kits: [
+        {
+          directory: "kits/language/example",
+          spec: 'schemaVersion: "2"\nkind: mixin\n',
+        },
+      ],
+    }),
+  );
+
+  assert(errors.some((error) => error.includes('must start with "# syntax=docker/sandbox-kit:3"')));
+  assert(errors.some((error) => error.includes('must declare schemaVersion "3"')));
+  assert(errors.some((error) => error.includes("has no top-level displayName")));
+  assert(errors.some((error) => error.includes("has no top-level description")));
 });

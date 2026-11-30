@@ -20,7 +20,7 @@ mise run sandbox rebuild
 ```
 
 Use `mise run sandbox` for subsequent sessions. The sandbox composes this
-checkout's Codex and Node.js kits, while rebuilds validate every repository kit.
+checkout's Node.js kits, while rebuilds validate every repository kit.
 See [`.docker-sbx/README.md`](.docker-sbx/README.md) for its configuration and
 overrides.
 
@@ -94,14 +94,3 @@ Changes under `kits/` are released automatically after they reach `main` and
 pass validation. Releases use CalVer tags in the form `vYYYY.MM.NN`; the final
 component is a two-digit sequence that restarts each month. Months without kit
 changes have no release.
-
-A scheduled workflow checks dependencies pinned within kits each week. When an
-update is available, it opens a pull request and enables auto-merge after the
-repository's required checks pass. Repository development tools are outside
-this update and release cycle.
-
-Configure an `SBX_KITS_AUTOMATION_TOKEN` repository secret with contents and
-pull-request write access so that dependency pull requests trigger validation
-and their merges trigger releases. The updater falls back to `GITHUB_TOKEN`,
-but GitHub suppresses workflows caused by that token. Repository auto-merge
-must also be enabled for dependency pull requests to merge automatically.

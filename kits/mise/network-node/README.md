@@ -1,8 +1,8 @@
-# mise-network-node
+# network-node
 
 Permits Node.js toolchain and npm package downloads.
 
-Specification: [`spec.yaml`](spec.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 
@@ -12,10 +12,13 @@ Specification: [`spec.yaml`](spec.yaml)
 
 ## Composition
 
-Compose this mixin with the community
-[Mise kit](https://github.com/docker/sbx-kits-contrib/tree/main/mise) and a
+The kit declares `requires: ["mise"]`, so Docker Sandbox refuses to compose it
+unless another kit in the sandbox provides `mise`.
+
+Compose this mixin with Docker's v3 Mise kit,
+[`docker.io/sbx/mise`](https://hub.docker.com/r/sbx/mise), and a
 project that declares its Node.js version. Add
-[`language-node-npm`](../../language/node-npm/) when Linux `node_modules` must
+[`node-npm`](../../language/node-npm/) when Linux `node_modules` must
 be isolated from a bind-mounted host workspace.
 
 ## Externally visible behavior
@@ -33,5 +36,5 @@ install scripts before execution. Organization policy may still deny a host.
 
 This kit grants network access only. It does not install Node.js, isolate
 `node_modules`, or configure a project toolchain version. Its npm registry
-allowance deliberately overlaps with `language-node-npm`, allowing either kit
+allowance deliberately overlaps with `node-npm`, allowing either kit
 to support dependency downloads independently.

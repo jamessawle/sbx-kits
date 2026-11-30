@@ -1,8 +1,8 @@
-# mise-network-zig
+# network-zig
 
 Permits Zig toolchain downloads.
 
-Specification: [`spec.yaml`](spec.yaml)
+Specification: [`kit.yaml`](kit.yaml)
 
 ## Capabilities
 
@@ -10,8 +10,11 @@ Specification: [`spec.yaml`](spec.yaml)
 
 ## Composition
 
-Compose this mixin with the community
-[Mise kit](https://github.com/docker/sbx-kits-contrib/tree/main/mise) and a
+The kit declares `requires: ["mise"]`, so Docker Sandbox refuses to compose it
+unless another kit in the sandbox provides `mise`.
+
+Compose this mixin with Docker's v3 Mise kit,
+[`docker.io/sbx/mise`](https://hub.docker.com/r/sbx/mise), and a
 project that declares its Zig version.
 
 ## Externally visible behavior
